@@ -1,5 +1,7 @@
 package data.kaysaar.aotd.vok.ui.customprod;
 
+import static data.kaysaar.aotd.vok.plugins.AoTDVokModPlugin.playMenuMusic;
+
 import ashlib.data.plugins.ui.models.CustomButton;
 import ashlib.data.plugins.ui.models.ExtendedUIPanelPlugin;
 import com.fs.starfarer.api.Global;
@@ -217,7 +219,7 @@ public class ProductionMainPanel implements ExtendedUIPanelPlugin, SoundUIManage
 
     @Override
     public void playSound() {
-        Global.getSoundPlayer().playCustomMusic(1, 1, "aotd_shipyard", true);
+        playMenuMusic("aotd_shipyard");
     }
 
     @Override

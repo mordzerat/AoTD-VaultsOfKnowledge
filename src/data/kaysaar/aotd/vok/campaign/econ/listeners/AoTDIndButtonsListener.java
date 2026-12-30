@@ -1,5 +1,7 @@
 package data.kaysaar.aotd.vok.campaign.econ.listeners;
 
+import static data.kaysaar.aotd.vok.plugins.AoTDVokModPlugin.playMenuMusic;
+
 
 import ashlib.data.plugins.misc.AshMisc;
 import com.fs.starfarer.api.Global;
@@ -128,11 +130,11 @@ public class AoTDIndButtonsListener implements IndustryOptionProvider {
         if (opt.id.equals(MEGA)) {
             MegastructureIndAPI api = (MegastructureIndAPI) opt.ind;
             AshMisc.initPopUpDialog(new BaseMegastructureTestDialog("Manage Megastructure - "+api.getMegastructureScript(opt.ind.getMarket().getPrimaryEntity()).getName(),api.getMegastructureScript(opt.ind.getMarket().getPrimaryEntity()),ui,opt),BaseMegastructureTestDialog.width,BaseMegastructureTestDialog.height+55);
-            Global.getSoundPlayer().playCustomMusic(1, 1, "aotd_mega", true);
+            playMenuMusic("aotd_mega");
         }
         if(opt.id.equals(BIFROST)){
             AshMisc.initPopUpDialog(new BifrostManagmentDialog(ui),BaseMegastructureTestDialog.width,BaseMegastructureTestDialog.height+55);
-            Global.getSoundPlayer().playCustomMusic(1, 1, "aotd_mega", true);
+            playMenuMusic("aotd_mega");
         }
         if(opt.id.equals(ELYSIUM)){
             final GardensOfElysium industry= (GardensOfElysium) opt.ind;

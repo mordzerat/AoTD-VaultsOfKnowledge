@@ -1,5 +1,7 @@
 package data.kaysaar.aotd.vok.ui.specialprojects;
 
+import static data.kaysaar.aotd.vok.plugins.AoTDVokModPlugin.playMenuMusic;
+
 import ashlib.data.plugins.ui.plugins.UILinesRenderer;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CustomUIPanelPlugin;
@@ -102,7 +104,7 @@ public class SpecialProjectUIManager implements CustomUIPanelPlugin, SoundUIMana
 
     @Override
     public void playSound() {
-        Global.getSoundPlayer().playCustomMusic(1, 1, "aotd_special", true);
+        playMenuMusic("aotd_special");
     }
 
     @Override

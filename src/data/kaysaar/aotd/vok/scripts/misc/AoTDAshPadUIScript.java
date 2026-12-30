@@ -46,7 +46,8 @@ public class AoTDAshPadUIScript implements EveryFrameScript, CustomUIPanelPlugin
             hoverAlpha = 0f;
             return;
         }
-        if (!(ui.getCore2() instanceof UIPanelAPI core)) return;
+        UIPanelAPI core = ui.getCore2();
+        if (core == null) return;
 
         if (panel == null || panel.getParent() != core || compactBackground.getParent() == null
                 || compactBackground.getParent().getParent() != core) {

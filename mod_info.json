@@ -1,0 +1,35 @@
+{
+  "id": "aotd_vok",
+  "name": "AoTD- Vaults of Knowledge",
+  "author": "Kaysaar",
+  "utility": false,
+  "version": "6.0.2",
+  "description": "Research lost technologies, unlock industries and manage production. Open Research & Production in Command to choose a focus or queue a project.",
+  "gameVersion": "0.98.5a-RC10",
+  "jars": [
+    "jars/Vok.jar"
+  ],
+  "dependencies": [
+    {
+      "id": "ashlib",
+      "name": "Ashlib",
+      "version": "2.3.1"
+    },
+    {
+      "id": "bmo",
+      "name": "Building Menu Overhaul",
+      "version": "2.2.1"
+    },
+    {
+      "id": "aotd_theory_of_toolbox",
+      "name": "AoTD - Theory of Toolbox",
+      "version": "2.0.1"
+    },
+    {
+      "id": "lw_lazylib",
+      "name": "LazyLib",
+      "version": "3.0"
+    }
+  ],
+  "modPlugin": "data.kaysaar.aotd.vok.plugins.AoTDVokModPlugin"
+}

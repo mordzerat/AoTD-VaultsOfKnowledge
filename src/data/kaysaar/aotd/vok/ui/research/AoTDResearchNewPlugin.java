@@ -1,5 +1,7 @@
 package data.kaysaar.aotd.vok.ui.research;
 
+import static data.kaysaar.aotd.vok.plugins.AoTDVokModPlugin.playMenuMusic;
+
 import ashlib.data.plugins.ui.plugins.UILinesRenderer;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.campaign.CustomUIPanelPlugin;
@@ -116,7 +118,7 @@ public class AoTDResearchNewPlugin implements CustomUIPanelPlugin, SoundUIManage
     }
     @Override
     public void playSound() {
-        Global.getSoundPlayer().playCustomMusic(1, 1, "aotd_research", true);
+        playMenuMusic("aotd_research");
 
     }
 
