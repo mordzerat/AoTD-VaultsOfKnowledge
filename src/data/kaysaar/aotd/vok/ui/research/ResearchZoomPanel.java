@@ -8,6 +8,7 @@ import data.kaysaar.aotd.vok.ui.basecomps.ZoomPanelComponent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -43,12 +44,14 @@ public class ResearchZoomPanel extends ZoomPanelComponent {
 
 
         Map<ResearchPanelComponent, float[]> nodePositions = new LinkedHashMap<>();
+        Map<ResearchOptionEra, ArrayList<ResearchOption>> byEra = new EnumMap<>(ResearchOptionEra.class);
         float xForEra = 20f;
         float estimatedTreeWidth = 50f;
         int maximumRow = 0;
         for (ResearchOptionEra value : ResearchOptionEra.values()) {
             ArrayList<ResearchOption> options = getResearchOptionsFromCertainEraAndMod(value, currentModID);
             if (options.isEmpty()) continue;
+            byEra.put(value, options);
             int maximumColumn = 0;
             for (ResearchOption option : options) {
                 maximumRow = Math.max(maximumRow, option.UiInfo.RowNumber);
@@ -68,11 +71,8 @@ public class ResearchZoomPanel extends ZoomPanelComponent {
         float areaHeight = headerSpace + maximumRow
                 * (AoTDUiComp.HEIGHT_OF_TECH_PANEL + AoTDUiComp.SEPERATOR_OF_PANELS)
                 + AoTDUiComp.HEIGHT_OF_TECH_PANEL + 100f;
-        for (ResearchOptionEra value : ResearchOptionEra.values()) {
-            ArrayList<ResearchOption>researchOptionsOfEra = getResearchOptionsFromCertainEraAndMod(value,currentModID);
-            if(researchOptionsOfEra.isEmpty())continue;
-            TechTreeEra eraSection = new TechTreeEra(researchOptionsOfEra,this);
-            eraSection.checkForBiggestColumnAndRowIndex();
+        for (ResearchOptionEra value : byEra.keySet()) {
+            TechTreeEra eraSection = new TechTreeEra(byEra.get(value), this);
             float width = eraSection.calculateWidthOfEraPanel();
 
             float eraStride = width + AoTDUiComp.SEPERATOR_OF_COLUMNS * 3f;
@@ -100,10 +100,6 @@ public class ResearchZoomPanel extends ZoomPanelComponent {
             ResearchTreeConnector connections = new ResearchTreeConnector(this, nodePositions);
             addComponent(connections, 0f, 0f);
         }
-        if((calculateWidthAndHeight().two+5)*minScale<=this.height){
-//            this.mainPanel.getPosition().setSize(this.mainPanel.getPosition().getWidth(),(calculateWidthAndHeight().two+5+yForEra)*minScale);
-        }
-
         xForEra+=30;
 
         sentToBottomComponentsOfClass(ResearchTreeConnector.class);
@@ -124,14 +120,16 @@ public class ResearchZoomPanel extends ZoomPanelComponent {
             for (ResearchOptionEra value : ResearchOptionEra.values()) {
                 ArrayList<ResearchOption>researchOptionsOfEra = getResearchOptionsFromCertainEraAndMod(value,s);
                 if(researchOptionsOfEra.isEmpty())continue;
-                TechTreeEra eraSection = new TechTreeEra(researchOptionsOfEra,this);
-                eraSection.checkForBiggestColumnAndRowIndex();
-                float width = eraSection.calculateWidthOfEraPanel();
-                float height = eraSection.calculateHeightOfEraPanel();
-                if(height+AoTDUiComp.HEIGHT_OF_TECH_PANEL*2>=totalY){
-                    totalY = height+AoTDUiComp.HEIGHT_OF_TECH_PANEL*2;
+                // Measure other trees without creating invisible panels, buttons and tooltips.
+                int row = 0, column = 0;
+                for (ResearchOption option : researchOptionsOfEra) {
+                    row = Math.max(row, option.UiInfo.RowNumber);
+                    column = Math.max(column, option.UiInfo.ColumnNumber);
                 }
-                totalX+=width+AoTDUiComp.SEPERATOR_OF_COLUMNS*2.5f;
+                float width = column * (AoTDUiComp.WIDTH_OF_TECH_PANEL + AoTDUiComp.SEPERATOR_OF_COLUMNS);
+                float height = row * (AoTDUiComp.HEIGHT_OF_TECH_PANEL + AoTDUiComp.SEPERATOR_OF_PANELS);
+                totalY = Math.max(totalY, height + AoTDUiComp.HEIGHT_OF_TECH_PANEL * 2);
+                totalX += width + AoTDUiComp.SEPERATOR_OF_COLUMNS * 2.5f;
             }
         }
 
@@ -154,6 +152,7 @@ public class ResearchZoomPanel extends ZoomPanelComponent {
     }
     public void clearUI(){
         eraHeaderOverlays.clear();
+        removeComponentOfClass(ResearchTreeConnector.class);
         removeComponentOfClass(TechTreeEraArea.class);
         for (TechTreeEra era : eras) {
             for (ResearchPanelComponent researchOptionPanel : era.getResearchOptionPanels()) {
