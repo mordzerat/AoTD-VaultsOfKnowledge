@@ -4,7 +4,7 @@
 
 Research lost technologies, unlock industries and manage production. Open Research & Production in Command to choose a focus or queue a project.
 
-[Download 6.0.3](https://github.com/mordzerat/AoTD-VaultsOfKnowledge/releases/tag/v6.0.3) · Starsector 0.98.5a-RC10
+[Download 6.0.3](https://github.com/mordzerat/AoTD-VaultsOfKnowledge/releases/tag/v6.0.3) · [SHA-256](https://github.com/mordzerat/AoTD-VaultsOfKnowledge/releases/download/v6.0.3/SHA256SUMS.txt) · Starsector 0.98.5a-RC10
 
 ## Installation
 
@@ -14,18 +14,30 @@ Research lost technologies, unlock industries and manage production. Open Resear
 
 Enable [xCORE 1.1.0](https://github.com/mordzerat/xCORE/releases/tag/v1.1.0) to use additional CPU cores. Calculations run locally when xCORE is unavailable.
 
-## Research & Production
+## Features
+
+### Research & Production
 
 Open **Command → Research & Production** to choose a technology or queue a production run. Each section loads the first time you select it. The production browser indexes special project rewards once per view.
 
 When you open Command, xCORE can group research by era, position the cards and calculate the lines between them before you select Research. You can use the cards while the lines load. Vaults reuses recent layouts and checks the research data and screen size before displaying them. The list of active orders loads on first use.
 
-## Intel reports
+### Intel reports
 
 At month end, xCORE can sort deliveries and calculate costs and icon counts for each production report. After loading a save, Vaults prepares the last report again. Opening Command or Intel skips a full market scan. The game thread handles UI controls, colony changes and research progress.
 
 The download leaves campaign music playing unless an optional menu soundtrack is installed.
 
+## Verification
+
+Run `python tools/verify.py` with Python 3.9 or later to check the manifest, version links and runtime JAR. To check a release, download the ZIP and `SHA256SUMS.txt` into the same folder and pass the ZIP path as the final argument.
+
 ## Development
 
-The release was compiled with Mikohime’s JDK 28 beta, build 29, targeting Java 17. Add Starsector, the mod dependencies and `xCORE.jar` to the compile classpath. Keep xCORE classes out of the mod JAR. Compile the standalone programs in `tests` separately. Run them with assertions enabled (`-ea`) both with and without xCORE. Pass `jobs` to `ResearchRoutesTest` to simulate paused campaign frames. The optional Hands of Demiurge integration requires its API at compile time.
+The release was compiled with Mikohime’s JDK 28 beta, build 29, targeting Java 17.
+
+Add Starsector, the mod dependencies and `xCORE.jar` to the compile classpath. Keep xCORE classes out of the mod JAR.
+
+Compile the standalone programs in `tests` separately. Run them with assertions enabled (`-ea`) both with and without xCORE. Pass `jobs` to `ResearchRoutesTest` to simulate paused campaign frames. The optional Hands of Demiurge integration requires its API at compile time.
+
+Work on `master` in [this fork](https://github.com/mordzerat/AoTD-VaultsOfKnowledge). Keep upstream read-only. Never submit pull requests to the original AoTD repositories or companion libraries.
