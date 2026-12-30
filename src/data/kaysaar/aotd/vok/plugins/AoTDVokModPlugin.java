@@ -59,6 +59,7 @@ import data.kaysaar.aotd.vok.campaign.econ.synergies.IndustrySynergiesMisc;
 import data.kaysaar.aotd.vok.campaign.econ.synergies.impl.sources.*;
 import data.kaysaar.aotd.vok.campaign.econ.synergies.impl.synergies.*;
 import data.kaysaar.aotd.vok.campaign.econ.synergies.models.IndustrySynergiesManager;
+import data.kaysaar.aotd.vok.campaign.econ.produciton.ProductionMonthlyHistoryManager;
 import data.kaysaar.aotd.vok.campaign.econ.synergies.ui.SynergyUiInjector;
 import data.kaysaar.aotd.vok.events.AbyssalColonizationProposal;
 import data.kaysaar.aotd.vok.hullmods.AoTDShroudedLensHullmod;
@@ -588,6 +589,7 @@ public class AoTDVokModPlugin extends BaseModPlugin implements MarketContextList
     public void onGameLoad(boolean newGame) {
 
         super.onGameLoad(newGame);
+        data.kaysaar.aotd.vok.ui.research.ResearchZoomPanel.resetPlans();
         if (Global.getSettings().getModManager().isModEnabled("aotd_hod") && Global.getSettings().getModManager().isModEnabled("aotd_sop")) {
             AwokenEngineersHistory.recordHistory();
         }
@@ -683,6 +685,7 @@ public class AoTDVokModPlugin extends BaseModPlugin implements MarketContextList
             @Override
             public void doAction() {
                 BarEventManager bar = BarEventManager.getInstance();
+                ProductionMonthlyHistoryManager.prepareStoredReport();
                 if(bar.hasEventCreator(ScientistAICoreBarEventCreator.class)){
                     bar.getCreators().removeIf(x->x instanceof ScientistAICoreBarEventCreator);
                     bar.addEventCreator(new AoTDAiScientistEventCreator());

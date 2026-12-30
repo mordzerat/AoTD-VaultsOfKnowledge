@@ -37,7 +37,14 @@ public class ResearchTreeConnector extends ResizableComponent {
                 panels.add(panel);
             });
         }
-        routes = new ResearchRoutes(cards, Global.getSettings().getModManager().isModEnabled("xcore"));
+        routes = ResearchRoutes.open(cards, Global.getSettings().getModManager().isModEnabled("xcore"));
+    }
+
+    ResearchTreeConnector(ResearchZoomPanel tree, List<ResearchPanelComponent> livePanels, List<Card> cards) {
+        this.tree = tree;
+        componentPanel = Global.getSettings().createCustom(1f, 1f, this);
+        panels.addAll(livePanels);
+        routes = ResearchRoutes.open(cards, Global.getSettings().getModManager().isModEnabled("xcore"));
     }
 
     @Override

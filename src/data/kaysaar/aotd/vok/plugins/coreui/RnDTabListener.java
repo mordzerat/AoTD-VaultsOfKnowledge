@@ -14,6 +14,7 @@ import data.kaysaar.aotd.vok.scripts.ui.TechnologyCoreUI;
 import data.kaysaar.aotd.vok.scripts.research.AoTDMainResearchManager;
 
 import data.kaysaar.aotd.vok.ui.UIData;
+import data.kaysaar.aotd.vok.ui.research.ResearchZoomPanel;
 import org.lwjgl.input.Keyboard;
 
 import static data.kaysaar.aotd.vok.misc.AoTDMisc.tryToGetButtonProd;
@@ -88,6 +89,7 @@ public class RnDTabListener implements CommandTabListener {
         if(button==null)return;
         UIData.WIDTH = Global.getSettings().getScreenWidth() - button.getPosition().getX();
         UIData.HEIGHT = uiPanelAPI.getPosition().getHeight();
+        ResearchZoomPanel.prepare(UIData.WIDTH - 10f);
 
     }
 

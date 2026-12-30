@@ -22,6 +22,7 @@ import data.kaysaar.aotd.vok.campaign.econ.listeners.AoDIndustrialMightListener;
 import data.kaysaar.aotd.vok.campaign.econ.megastructures.impl.scripts.NidavelirMegastructure;
 import data.kaysaar.aotd.vok.campaign.econ.megastructures.models.BaseMegastructureScript;
 import data.kaysaar.aotd.vok.campaign.econ.synergies.models.IndustrySynergiesManager;
+import data.kaysaar.aotd.vok.campaign.econ.produciton.ProductionMonthlyHistoryManager;
 import data.kaysaar.aotd.vok.plugins.ReflectionUtilis;
 import data.kaysaar.aotd.vok.scripts.coreui.BackgroundInterlooper;
 import data.kaysaar.aotd.vok.scripts.coreui.PlanetBackgroundTracker;
@@ -37,9 +38,11 @@ public class CoreUiInterceptor implements CoreUITabListener, PlayerColonizationL
         }
         PlanetBackgroundTracker.ignoreOutpostParam= false;
 
-        // The Intel list does not edit industries. Economy ticks and colonization
-        // already install the condition, and the campaign script advances synergies.
-        if (tab != CoreUITabId.INTEL) {
+        // Economy ticks and colonization maintain the condition. Command also
+        // checks the market it displays when the overview is created.
+        if (tab == CoreUITabId.INTEL) {
+            ProductionMonthlyHistoryManager.prepareStoredReport();
+        } else if (tab != CoreUITabId.OUTPOSTS) {
             IndustrySynergiesManager.getInstance().advanceImpl(0f);
             AoDIndustrialMightListener.applyResourceConditionToAllMarkets();
         }

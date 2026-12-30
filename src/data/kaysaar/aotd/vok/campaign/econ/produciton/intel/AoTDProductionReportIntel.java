@@ -13,12 +13,11 @@ import com.fs.starfarer.api.ui.SectorMapAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 import data.kaysaar.aotd.tot.produciton.specs.AoTDProductionSpec;
-import data.kaysaar.aotd.tot.produciton.specs.AoTDProductionSpecManager;
 import data.kaysaar.aotd.vok.campaign.econ.produciton.ProductionMonthlyHistoryManager;
 
 
 import java.awt.Color;
-import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 import static data.kaysaar.aotd.vok.ui.customprod.orders.OnGoingOrderButton.createProductionIconPanel;
@@ -31,7 +30,7 @@ public class AoTDProductionReportIntel extends FleetLogIntel {
     protected static final float BOTTOM_PAD = 2f;
     protected static final float LEFT_PAD = 2f;
     protected static final float RIGHT_PAD = 15f;
-    protected static final int MAX_ICONS_PER_GROUP = 5;
+    protected static final int MAX_ICONS_PER_GROUP = ProductionMonthlyHistoryManager.MAX_ICONS_PER_GROUP;
 
     protected MarketAPI gatheringPoint;
     protected int totalCost;
@@ -39,17 +38,7 @@ public class AoTDProductionReportIntel extends FleetLogIntel {
     public AoTDProductionReportIntel() {
         this.gatheringPoint = Global.getSector().getPlayerFaction().getProduction().getGatheringPoint();
 
-        for (ProductionMonthlyHistoryManager.ProductionMonthlyData data :
-                ProductionMonthlyHistoryManager.getInstance().previousDeliveries()) {
-
-            if (data.currentAmount <= 0) continue;
-
-            AoTDProductionSpec spec = AoTDProductionSpecManager.getSpec(data.idOfProduct, data.productionType);
-            if (spec == null) continue;
-
-            totalCost += spec.getProductionCost() * data.currentAmount;
-        }
-
+        totalCost = ProductionMonthlyHistoryManager.getInstance().previousCost();
         setDuration(10f);
     }
 
@@ -122,8 +111,7 @@ public class AoTDProductionReportIntel extends FleetLogIntel {
 
     @Override
     public void createSmallDescription(TooltipMakerAPI info, float width, float height) {
-        LinkedHashSet<ProductionMonthlyHistoryManager.ProductionMonthlyData> data =
-                ProductionMonthlyHistoryManager.getInstance().getProductionMonthlyDataFromPrevMonth();
+        var data = ProductionMonthlyHistoryManager.getInstance().reportLines();
 
         Color base = getFactionForUIColors().getBaseUIColor();
         Color dark = getFactionForUIColors().getDarkUIColor();
@@ -151,18 +139,10 @@ public class AoTDProductionReportIntel extends FleetLogIntel {
 
         int calculatedTotal = 0;
 
-        for (ProductionMonthlyHistoryManager.ProductionMonthlyData productionDatum : data) {
-            int amount = productionDatum.currentAmount;
-            if (amount <= 0) continue;
-
-            AoTDProductionSpec spec = AoTDProductionSpecManager.getSpec(
-                    productionDatum.idOfProduct,
-                    productionDatum.productionType
-            );
-
-            if (spec == null) continue;
-
-            int cost = spec.getProductionCost() * amount;
+        for (var line : data) {
+            int amount = line.amount();
+            var spec = line.spec();
+            int cost = line.cost();
             calculatedTotal += cost;
 
             String name = spec.getName();
@@ -196,7 +176,7 @@ public class AoTDProductionReportIntel extends FleetLogIntel {
 
     private CustomPanelAPI createProductionGroupsPanel(
             float width,
-            LinkedHashSet<ProductionMonthlyHistoryManager.ProductionMonthlyData> data
+            List<ProductionMonthlyHistoryManager.ReportLine> data
     ) {
         float overlapGap = Math.max(4f, ICON_SIZE * 0.25f);
         float contentWidth = width - LEFT_PAD - RIGHT_PAD;
@@ -244,18 +224,9 @@ public class AoTDProductionReportIntel extends FleetLogIntel {
         Row currentRow = new Row();
         rows.add(currentRow);
 
-        for (ProductionMonthlyHistoryManager.ProductionMonthlyData productionDatum : data) {
-            int count = productionDatum.currentAmount;
-            if (count <= 0) continue;
-
-            AoTDProductionSpec spec = AoTDProductionSpecManager.getSpec(
-                    productionDatum.idOfProduct,
-                    productionDatum.productionType
-            );
-
-            if (spec == null) continue;
-
-            int iconsToShow = Math.min(count, MAX_ICONS_PER_GROUP);
+        for (var line : data) {
+            var spec = line.spec();
+            int iconsToShow = line.icons();
             float groupWidth = getGroupWidth(iconsToShow, overlapGap);
 
             GroupEntry group = new GroupEntry(spec, iconsToShow, groupWidth);

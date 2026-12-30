@@ -7,6 +7,7 @@ import com.fs.starfarer.api.ui.CustomPanelAPI;
 import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.ui.UIComponentAPI;
 import com.fs.starfarer.api.ui.UIPanelAPI;
+import data.kaysaar.aotd.vok.campaign.econ.conditions.IndustrySynergiesCond;
 import data.kaysaar.aotd.vok.campaign.econ.synergies.models.BaseIndustrySynergy;
 import data.kaysaar.aotd.vok.campaign.econ.synergies.models.IndustrySynergiesManager;
 import data.kaysaar.aotd.vok.plugins.ReflectionUtilis;
@@ -22,6 +23,7 @@ public class SynergyUiInjector implements MarketUIListener {
     @Override
     public void onMarketOverviewDiscovered(IndustryPanelContextUI ctx) {
         MarketAPI market = ctx.market;
+        IndustrySynergiesCond.applyRessourceCond(market);
         UIPanelAPI panelOfOtherInfo = ctx.panelOfOtherInfo;
         UIPanelAPI panelOfIndustries = ctx.mainColonyPanel;
 

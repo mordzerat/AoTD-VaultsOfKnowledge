@@ -8,10 +8,9 @@ import data.kaysaar.aotd.vok.campaign.econ.industry.MiscHiddenIndustry;
 import data.kaysaar.aotd.vok.campaign.econ.synergies.models.BaseIndustrySynergy;
 import data.kaysaar.aotd.vok.campaign.econ.synergies.models.IndustrySynergiesManager;
 
-;
-
 public class IndustrySynergiesCond extends BaseMarketConditionPlugin {
-    IntervalUtil util = new IntervalUtil(Global.getSector().getClock().getSecondsPerDay(), Global.getSector().getClock().getSecondsPerDay());
+    // ScriptStore constructs this plugin before a campaign or clock exists.
+    IntervalUtil util;
 
     public void apply(String id) {
         super.apply(id);
@@ -43,7 +42,10 @@ public class IndustrySynergiesCond extends BaseMarketConditionPlugin {
     public void advance(float amount) {
         super.advance(amount);
         if (util == null) {
-            util = new IntervalUtil(Global.getSector().getClock().getSecondsPerDay(), Global.getSector().getClock().getSecondsPerDay());
+            var sector = Global.getSector();
+            if (sector == null || sector.getClock() == null) return;
+            float day = sector.getClock().getSecondsPerDay();
+            util = new IntervalUtil(day, day);
         }
         util.advance(amount);
         if (util.intervalElapsed()) {

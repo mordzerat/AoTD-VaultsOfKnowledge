@@ -3,8 +3,8 @@
   "name": "AoTD- Vaults of Knowledge",
   "author": "Kaysaar",
   "utility": false,
-  "version": "6.0.2",
-  "description": "Research lost technologies, unlock industries and manage production. Open Research & Production in Command to choose a focus or queue a project.",
+  "version": "6.0.3",
+  "description": "Unofficial fork maintained by mordzerat. Research lost technologies, unlock industries and manage production. Open Research & Production in Command to choose a focus or queue a project.",
   "gameVersion": "0.98.5a-RC10",
   "jars": [
     "jars/Vok.jar"

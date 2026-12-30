@@ -39,6 +39,10 @@ public class ProductionMainPanel implements ExtendedUIPanelPlugin, SoundUIManage
     IssuedOrdersList issuedOrdersList;
 
     public IssuedOrdersList getIssuedOrdersList() {
+        if (issuedOrdersList == null) {
+            var size = orderList.getMainPanel().getPosition();
+            issuedOrdersList = new IssuedOrdersList(size.getWidth(), size.getHeight(), this);
+        }
         return issuedOrdersList;
     }
 
@@ -64,7 +68,8 @@ public class ProductionMainPanel implements ExtendedUIPanelPlugin, SoundUIManage
         productionGatheringComponent = new ProductionGatheringComponent(panelSize, 125, this);
         float remHeight = contentPanel.getPosition().getHeight() - 130;
         orderList = new CurrentOrderList(panelSize, remHeight);
-        issuedOrdersList = new IssuedOrdersList(panelSize, remHeight,this);
+        issuedOrdersList = null;
+        isInOtherOrders = false;
         contentPanel.addComponent(orderList.getMainPanel()).inTL(0, contentPanel.getPosition().getHeight() - orderList.getMainPanel().getPosition().getHeight());
         contentPanel.addComponent(productionGatheringComponent.getMainPanel()).inTL(0, 5);
         list = new ProductionTypesSection();
@@ -162,7 +167,8 @@ public class ProductionMainPanel implements ExtendedUIPanelPlugin, SoundUIManage
 
         if (isInOtherOrders) {
             contentPanel.removeComponent(orderList.getMainPanel());
-            issuedOrdersList.createUI();
+            if (issuedOrdersList == null) getIssuedOrdersList();
+            else issuedOrdersList.createUI();
             contentPanel.addComponent(issuedOrdersList.getMainPanel())
                     .inTL(0, contentPanel.getPosition().getHeight() - issuedOrdersList.getMainPanel().getPosition().getHeight());
         } else {

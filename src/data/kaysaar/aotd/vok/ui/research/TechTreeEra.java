@@ -17,8 +17,16 @@ public class TechTreeEra extends ResizableComponent {
     public  int biggestIndexOfRows = 0;
     public ResearchZoomPanel manP;
     public TechTreeEra(List<ResearchOption> optionsFromEra,ResearchZoomPanel manP){
+        this(optionsFromEra, manP, null);
+    }
+
+    TechTreeEra(List<ResearchOption> optionsFromEra, ResearchZoomPanel manP, ResearchPlan.Era layout) {
         sortedResearchOptions = optionsFromEra;
-        checkForBiggestColumnAndRowIndex();
+        if (layout == null) checkForBiggestColumnAndRowIndex();
+        else {
+            biggestIndexOfColumn = layout.maxColumn();
+            biggestIndexOfRows = layout.maxRow();
+        }
         this.manP = manP;
         componentPanel = Global.getSettings().createCustom(calculateWidthOfEraPanel(),calculateHeightOfEraPanel(),this);
         createUI();

@@ -1,5 +1,6 @@
 package data.kaysaar.aotd.vok.ui.research;
 
+import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.util.Pair;
 import data.kaysaar.aotd.vok.scripts.research.AoTDMainResearchManager;
 import data.kaysaar.aotd.vok.scripts.research.models.ResearchOption;
@@ -8,7 +9,7 @@ import data.kaysaar.aotd.vok.ui.basecomps.ZoomPanelComponent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -38,104 +39,73 @@ public class ResearchZoomPanel extends ZoomPanelComponent {
         return currentModID;
     }
 
-    public void createTechTree(String modId){
-        this.currentModID = modId;
+    private static ResearchPlan.Input snapshot(List<ResearchOption> options, float width, float scale) {
+        var nodes = new ArrayList<ResearchPlan.Node>(options.size());
+        for (var option : options) {
+            var spec = option.getSpec();
+            if (option.Tier == null || spec == null || option.UiInfo == null) {
+                nodes.add(new ResearchPlan.Node(null, -1, null, 0, 0, List.of()));
+                continue;
+            }
+            nodes.add(new ResearchPlan.Node(option.modID, option.Tier.ordinal(), spec.getId(),
+                    option.UiInfo.ColumnNumber, option.UiInfo.RowNumber, spec.getReqTechsToResearchFirst()));
+        }
+        return new ResearchPlan.Input(nodes, AoTDMainResearchManager.getInstance().getModIDsRepo(),
+                width, scale, AoTDUiComp.WIDTH_OF_TECH_PANEL, AoTDUiComp.HEIGHT_OF_TECH_PANEL,
+                AoTDUiComp.SEPERATOR_OF_COLUMNS, AoTDUiComp.SEPERATOR_OF_PANELS);
+    }
+
+    public static void prepare(float viewport) {
+        if (viewport <= 0 || !Global.getSettings().getModManager().isModEnabled("xcore")) return;
+        var options = AoTDMainResearchManager.getInstance().getManagerForPlayer().getResearchRepoOfFaction();
+        ResearchPlan.prepare(snapshot(options, viewport, 1f));
+    }
+
+    public static void resetPlans() {
+        ResearchPlan.reset();
+        ResearchRoutes.reset();
+    }
+
+    public void createTechTree(String modId) {
+        currentModID = modId;
         clearPanel();
-
-
-        Map<ResearchPanelComponent, float[]> nodePositions = new LinkedHashMap<>();
-        Map<ResearchOptionEra, ArrayList<ResearchOption>> byEra = new EnumMap<>(ResearchOptionEra.class);
-        float xForEra = 20f;
-        float estimatedTreeWidth = 50f;
-        int maximumRow = 0;
-        for (ResearchOptionEra value : ResearchOptionEra.values()) {
-            ArrayList<ResearchOption> options = getResearchOptionsFromCertainEraAndMod(value, currentModID);
-            if (options.isEmpty()) continue;
-            byEra.put(value, options);
-            int maximumColumn = 0;
-            for (ResearchOption option : options) {
-                maximumRow = Math.max(maximumRow, option.UiInfo.RowNumber);
-                maximumColumn = Math.max(maximumColumn, option.UiInfo.ColumnNumber);
+        var options = AoTDMainResearchManager.getInstance().getManagerForPlayer().getResearchRepoOfFaction();
+        // Resolve against a fresh snapshot: technology or viewport changes invalidate old indices.
+        var plan = ResearchPlan.resolve(snapshot(options, width, maxScale));
+        var tree = plan.trees().get(modId);
+        float top = tree == null ? 240f : tree.top();
+        if (tree != null) {
+            var panels = new ArrayList<ResearchPanelComponent>(tree.cards().size());
+            var eraTypes = ResearchOptionEra.values();
+            for (var block : tree.eras()) {
+                var live = new ArrayList<ResearchOption>(block.indices().size());
+                for (int index : block.indices()) live.add(options.get(index));
+                TechTreeEra eraSection = new TechTreeEra(live, this, block);
+                var area = new TechTreeEraArea(eraTypes[block.ordinal()], block.stride(), tree.height(), top - 20f);
+                addComponent(area, block.left() - 20f, 20f);
+                eraHeaderOverlays.put(area, new float[]{block.left() - 20f, top, block.stride()});
+                addComponent(eraSection, block.left(), top);
+                for (var panel : eraSection.researchOptionPanels) {
+                    panel.setAbsolutePanel(mainPanel);
+                    panels.add(panel);
+                }
+                eras.add(eraSection);
             }
-            estimatedTreeWidth += maximumColumn
-                    * (AoTDUiComp.WIDTH_OF_TECH_PANEL + AoTDUiComp.SEPERATOR_OF_COLUMNS)
-                    + AoTDUiComp.SEPERATOR_OF_COLUMNS * 3f;
+            addComponent(new ResearchTreeConnector(this, panels, tree.cards()), 0f, 0f);
         }
-        float minExpectedZoom = Math.min(maxScale,
-                this.width / Math.max(this.width, estimatedTreeWidth));
-        float areaTop = 20f;
-        float yForEra = Math.max(240f, areaTop
-                + (TechTreeEraArea.HEADER_HEIGHT_PX + 14f)
-                / Math.max(0.01f, minExpectedZoom));
-        float headerSpace = yForEra - areaTop;
-        float areaHeight = headerSpace + maximumRow
-                * (AoTDUiComp.HEIGHT_OF_TECH_PANEL + AoTDUiComp.SEPERATOR_OF_PANELS)
-                + AoTDUiComp.HEIGHT_OF_TECH_PANEL + 100f;
-        for (ResearchOptionEra value : byEra.keySet()) {
-            TechTreeEra eraSection = new TechTreeEra(byEra.get(value), this);
-            float width = eraSection.calculateWidthOfEraPanel();
-
-            float eraStride = width + AoTDUiComp.SEPERATOR_OF_COLUMNS * 3f;
-            TechTreeEraArea area = new TechTreeEraArea(value, eraStride, areaHeight, headerSpace);
-            addComponent(area, xForEra - 20f, areaTop);
-
-            eraHeaderOverlays.put(area, new float[]{xForEra - 20f, yForEra, eraStride});
-            this.addComponent(eraSection,xForEra,yForEra);
-            xForEra += eraStride;
-            for (ResearchPanelComponent researchOptionPanel : eraSection.researchOptionPanels) {
-                researchOptionPanel.setAbsolutePanel(this.mainPanel);
-
-                float wx = xForEra - eraStride +
-                        (AoTDUiComp.WIDTH_OF_TECH_PANEL + AoTDUiComp.SEPERATOR_OF_COLUMNS)
-                                * researchOptionPanel.spec.UiInfo.ColumnNumber;
-                float wy = yForEra +
-                        (AoTDUiComp.HEIGHT_OF_TECH_PANEL + AoTDUiComp.SEPERATOR_OF_PANELS)
-                                * researchOptionPanel.spec.UiInfo.RowNumber;
-                nodePositions.put(researchOptionPanel, new float[]{wx, wy});
-            }
-            eras.add(eraSection);
-        }
-
-        if (!nodePositions.isEmpty()) {
-            ResearchTreeConnector connections = new ResearchTreeConnector(this, nodePositions);
-            addComponent(connections, 0f, 0f);
-        }
-        xForEra+=30;
-
         sentToBottomComponentsOfClass(ResearchTreeConnector.class);
         sentToBottomComponentsOfClass(TechTreeEraArea.class);
-        this.setMaxOffsets((int) xForEra, (int) (calculateWidthAndHeight().two+5+yForEra),1f);
-
-        for (TechTreeEraArea eraHeader : eraHeaderOverlays.keySet()) {
-            eraHeader.setZoomRange(minScale, maxScale);
-        }
-        this.setCurrScale(minScale);
-        this.data.setCurrentOffsetX(0);
-        this.data.setCurrentOffsetY(0);
+        setMaxOffsets(tree == null ? 50 : (int) tree.width(), (int) (plan.totalHeight() + 5 + top), 1f);
+        for (var area : eraHeaderOverlays.keySet()) area.setZoomRange(minScale, maxScale);
+        setCurrScale(minScale);
+        data.setCurrentOffsetX(0);
+        data.setCurrentOffsetY(0);
     }
+
     public Pair<Float,Float> calculateWidthAndHeight() {
-        float totalX = 0;
-        float totalY = 25;
-        for (String s : AoTDMainResearchManager.getInstance().getModIDsRepo()) {
-            for (ResearchOptionEra value : ResearchOptionEra.values()) {
-                ArrayList<ResearchOption>researchOptionsOfEra = getResearchOptionsFromCertainEraAndMod(value,s);
-                if(researchOptionsOfEra.isEmpty())continue;
-                // Measure other trees without creating invisible panels, buttons and tooltips.
-                int row = 0, column = 0;
-                for (ResearchOption option : researchOptionsOfEra) {
-                    row = Math.max(row, option.UiInfo.RowNumber);
-                    column = Math.max(column, option.UiInfo.ColumnNumber);
-                }
-                float width = column * (AoTDUiComp.WIDTH_OF_TECH_PANEL + AoTDUiComp.SEPERATOR_OF_COLUMNS);
-                float height = row * (AoTDUiComp.HEIGHT_OF_TECH_PANEL + AoTDUiComp.SEPERATOR_OF_PANELS);
-                totalY = Math.max(totalY, height + AoTDUiComp.HEIGHT_OF_TECH_PANEL * 2);
-                totalX += width + AoTDUiComp.SEPERATOR_OF_COLUMNS * 2.5f;
-            }
-        }
-
-        return new Pair<>(totalX,totalY);
-
-
+        var options = AoTDMainResearchManager.getInstance().getManagerForPlayer().getResearchRepoOfFaction();
+        var plan = ResearchPlan.resolve(snapshot(options, width, maxScale));
+        return new Pair<>(plan.totalWidth(), plan.totalHeight());
     }
 
     public void setCurrentModID(String currentModID) {

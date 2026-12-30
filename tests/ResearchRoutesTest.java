@@ -34,12 +34,51 @@ public final class ResearchRoutesTest {
         assert local.get(0).path().equals(List.of(new Point(400, 65), new Point(620, 65)));
         assert new ResearchRoutes(cards, true).wires() == local;
         assert new ResearchRoutes(tree(0), true).wires().size() == 2 : "missing or inactive API";
+        var nodes = new ArrayList<>(List.of(
+                new ResearchPlan.Node("aotd_vok", 1, "next", 0, 1, List.of("base")),
+                new ResearchPlan.Node("aotd_vok", 0, "base", 1, 0, List.of()),
+                new ResearchPlan.Node("another", 1, "last", 0, 3, List.of())));
+        var inputPlan = new ResearchPlan.Input(nodes, List.of("aotd_vok", "another"),
+                1500f, 1f, 400f, 130f, 220f, 50f);
+        nodes.clear();
+        var layout = ResearchPlan.build(inputPlan);
+        var main = layout.trees().get("aotd_vok");
+        assert main.eras().get(0).indices().equals(List.of(1));
+        assert main.eras().get(0).maxColumn() == 1 && main.eras().get(0).maxRow() == 0;
+        assert main.eras().get(1).maxColumn() == 0 && main.eras().get(1).maxRow() == 1;
+        assert main.cards().get(0).x() == 640 && main.cards().get(1).x() == 1300;
+        assert main.cards().get(1).y() == 420 && layout.totalHeight() == 800;
+        assert layout.totalWidth() == 2270 && main.width() == 1990;
+        var narrow = new ResearchPlan.Input(inputPlan.nodes(), inputPlan.mods(),
+                400f, 1f, 400f, 130f, 220f, 50f);
+        assert ResearchPlan.resolve(narrow).trees().get("aotd_vok").top() > main.top();
+        assert ResearchPlan.resolve(inputPlan).equals(layout);
+        ResearchPlan.reset();
         if (args.length == 0) return;
 
         installCampaign();
         var plugin = new xcore.XCorePlugin();
         plugin.onGameLoad(true);
         frame.advance(0);
+        ResearchPlan.prepare(inputPlan);
+        ResearchPlan.prepare(inputPlan);
+        for (int i = 0; i < 200 && !ResearchPlan.prepared(inputPlan); i++) {
+            frame.advance(0);
+            Thread.sleep(1);
+        }
+        assert ResearchPlan.prepared(inputPlan);
+        var early = ResearchRoutes.open(main.cards(), true);
+        for (int i = 0; i < 2000 && early.wires().isEmpty(); i++) {
+            frame.advance(0);
+            Thread.sleep(1);
+        }
+        assert !early.wires().isEmpty();
+        assert early.wires().equals(ResearchTreeRouter.route(main.cards()));
+        assert ResearchRoutes.open(main.cards(), true).wires() == early.wires();
+        ResearchPlan.prepare(narrow);
+        assert ResearchPlan.resolve(inputPlan).equals(layout) : "wrong viewport";
+        ResearchPlan.reset();
+        ResearchRoutes.reset();
         var closed = new ResearchRoutes(tree(1), true);
         closed.close();
         var input = new ArrayList<>(tree(2));
