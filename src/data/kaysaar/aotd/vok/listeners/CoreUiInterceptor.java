@@ -37,48 +37,42 @@ public class CoreUiInterceptor implements CoreUITabListener, PlayerColonizationL
         }
         PlanetBackgroundTracker.ignoreOutpostParam= false;
 
-        IndustrySynergiesManager.getInstance().advanceImpl(0f);
-        AoDIndustrialMightListener.applyResourceConditionToAllMarkets();
-        for (UIComponentAPI componentAPI : ReflectionUtilis.getChildrenCopy(ProductionUtil.getCoreUI())) {
-            if (componentAPI instanceof CustomPanelAPI panel) {
-                if (panel.getPlugin() instanceof BackgroundInterlooper looper) {
-                    looper.reference = null;
-                    ProductionUtil.getCoreUI().removeComponent(panel);
-                    break;
-                }
+        // The Intel list does not edit industries. Economy ticks and colonization
+        // already install the condition, and the campaign script advances synergies.
+        if (tab != CoreUITabId.INTEL) {
+            IndustrySynergiesManager.getInstance().advanceImpl(0f);
+            AoDIndustrialMightListener.applyResourceConditionToAllMarkets();
+        }
+        UIPanelAPI core = ProductionUtil.getCoreUI();
+        if (core == null) return;
+        for (UIComponentAPI component : ReflectionUtilis.getChildrenCopy(core)) {
+            if (component instanceof CustomPanelAPI panel && panel.getPlugin() instanceof BackgroundInterlooper looper) {
+                looper.reference = null;
+                core.removeComponent(panel);
+                break;
             }
+        }
 
-            if (tab.equals(CoreUITabId.CARGO) && ProductionUtil.getCoreUI() != null) {
-                if (param != null) {
-                    if (ReflectionUtilis.findNestedMarketApiFieldFromOutpostParams(param) instanceof MarketAPI market) {
-                        if(NidavelirComplex.getComplexCondition(market)!=null){
-                            initalizeBackgroundPLanet(NidavelirComplex.getComplexCondition(market).getShipyardVisual());
-                        }
-                    }
-                } else if (Global.getSector().getCampaignUI().getCurrentInteractionDialog() != null) {
-                    if (Global.getSector().getCampaignUI().getCurrentInteractionDialog().getInteractionTarget() instanceof PlanetAPI planetAPI) {
-                        if(NidavelirComplex.getComplexCondition(planetAPI.getMarket())!=null){
-                            initalizeBackgroundPLanet(NidavelirComplex.getComplexCondition(planetAPI.getMarket()).getShipyardVisual());
-                        }
-                    }
+        // Resolve the background once per tab, independent of the number of UI children.
+        MarketAPI market = null;
+        if (tab == CoreUITabId.OUTPOSTS && param instanceof MarketAPI selected) {
+            market = selected;
+        } else if (tab == CoreUITabId.CARGO) {
+            if (param != null) {
+                if (ReflectionUtilis.findNestedMarketApiFieldFromOutpostParams(param) instanceof MarketAPI selected) {
+                    market = selected;
                 }
-
-
+            } else {
+                var dialog = Global.getSector().getCampaignUI().getCurrentInteractionDialog();
+                if (dialog != null && dialog.getInteractionTarget() instanceof PlanetAPI planet) market = planet.getMarket();
             }
-            if (tab.equals(CoreUITabId.OUTPOSTS) && ProductionUtil.getCoreUI() != null) {
-                if (param instanceof MarketAPI market) {
-                    if(NidavelirComplex.getComplexCondition(market)!=null){
-                        CoreUiInterceptor.initalizeBackgroundPLanet(NidavelirComplex.getComplexCondition(market).getShipyardVisual());
-                    }
-
-
-                }
-
-
-            }
-
+        }
+        if (market != null) {
+            var complex = NidavelirComplex.getComplexCondition(market);
+            if (complex != null) initalizeBackgroundPLanet(complex.getShipyardVisual());
         }
     }
+
     public static void initalizeBackgroundPLanetWithPreSetOpacity(NidavelirShipyardVisual visual ,float oppacity) {
         UIPanelAPI saved = (UIPanelAPI) ReflectionUtilis.invokeMethod("getPlanetBackground", ProductionUtil.getCoreUI());
         if(saved==null)return;
