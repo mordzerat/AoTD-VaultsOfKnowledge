@@ -11,6 +11,7 @@ import com.fs.starfarer.api.ui.UIComponentAPI;
 import com.fs.starfarer.api.util.Misc;
 import data.kaysaar.aotd.vok.campaign.econ.industry.MiscHiddenIndustry;
 import data.kaysaar.aotd.vok.scripts.ui.TechnologyCoreUI;
+import data.kaysaar.aotd.vok.scripts.research.AoTDMainResearchManager;
 
 import data.kaysaar.aotd.vok.ui.UIData;
 import org.lwjgl.input.Keyboard;
@@ -55,6 +56,11 @@ public class RnDTabListener implements CommandTabListener {
     }
 
 
+    // Optional AshLib hook. Older versions still call createPlugin immediately.
+    public boolean deferInitialization() {
+        return true;
+    }
+
     @Override
     public CommandUIPlugin createPlugin() {
         return new TechnologyCoreUI(UIData.WIDTH, UIData.HEIGHT);
@@ -73,6 +79,8 @@ public class RnDTabListener implements CommandTabListener {
 
     @Override
     public void performRecalculations(UIComponentAPI uiPanelAPI) {
+        // Refresh council skills even if the player never selects Research & Production.
+        AoTDMainResearchManager.getInstance().getManagerForPlayer().executeResearchCouncilAdvance(0f);
         ButtonAPI button = tryToGetButtonProd("domain");
         if(button==null){
             button = tryToGetButtonProd("colonies");
