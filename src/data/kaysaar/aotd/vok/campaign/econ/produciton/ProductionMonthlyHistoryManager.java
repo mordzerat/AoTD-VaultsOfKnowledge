@@ -28,13 +28,28 @@ public class ProductionMonthlyHistoryManager {
     }
     LinkedHashSet<ProductionMonthlyData> productionMonthlyDataFromPrevMonth = new LinkedHashSet<ProductionMonthlyData>();
     LinkedHashSet<ProductionMonthlyData> productionMonthlyDataFromCurrent= new LinkedHashSet<ProductionMonthlyData>();
+    private transient ProductionReportOrder reportOrder;
 
     public LinkedHashSet<ProductionMonthlyData> getProductionMonthlyDataFromCurrent() {
         return getSortedProductionMonthlyData(productionMonthlyDataFromCurrent);
     }
 
     public LinkedHashSet<ProductionMonthlyData> getProductionMonthlyDataFromPrevMonth() {
-        return getSortedProductionMonthlyData(productionMonthlyDataFromPrevMonth);
+        if (reportOrder == null) return getSortedProductionMonthlyData(productionMonthlyDataFromPrevMonth);
+        List<ProductionMonthlyData> entries = previousDeliveries();
+        List<Integer> types = entries.stream().map(row -> getProductionTypeOrder(row.productionType)).toList();
+        LinkedHashSet<ProductionMonthlyData> result = new LinkedHashSet<>();
+        for (int index : reportOrder.resolve(types)) result.add(entries.get(index));
+        return result;
+    }
+
+    // Neither the cost total nor the Intel list needs a sorted collection.
+    public List<ProductionMonthlyData> previousDeliveries() {
+        return List.copyOf(productionMonthlyDataFromPrevMonth);
+    }
+
+    public boolean hasPreviousDeliveries() {
+        return !productionMonthlyDataFromPrevMonth.isEmpty();
     }
 
     private LinkedHashSet<ProductionMonthlyData> getSortedProductionMonthlyData(
@@ -82,10 +97,16 @@ public class ProductionMonthlyHistoryManager {
         return null;
     }
     public void executeMonthEnd(){
+        if (reportOrder != null) reportOrder.cancel();
+        reportOrder = null;
         productionMonthlyDataFromPrevMonth.clear();
         productionMonthlyDataFromPrevMonth.addAll(productionMonthlyDataFromCurrent);
         productionMonthlyDataFromCurrent.clear();
         if(!productionMonthlyDataFromPrevMonth.isEmpty()){
+            if (productionMonthlyDataFromPrevMonth.size() >= 64 && Global.getSettings().getModManager().isModEnabled("xcore")) {
+                reportOrder = new ProductionReportOrder(productionMonthlyDataFromPrevMonth.stream()
+                        .map(row -> getProductionTypeOrder(row.productionType)).toList());
+            }
             AoTDProductionReportIntel intel = new AoTDProductionReportIntel();
             Global.getSector().getIntelManager().addIntel(intel);
         }

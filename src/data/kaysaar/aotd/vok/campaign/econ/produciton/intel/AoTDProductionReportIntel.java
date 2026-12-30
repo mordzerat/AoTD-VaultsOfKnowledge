@@ -40,7 +40,7 @@ public class AoTDProductionReportIntel extends FleetLogIntel {
         this.gatheringPoint = Global.getSector().getPlayerFaction().getProduction().getGatheringPoint();
 
         for (ProductionMonthlyHistoryManager.ProductionMonthlyData data :
-                ProductionMonthlyHistoryManager.getInstance().getProductionMonthlyDataFromPrevMonth()) {
+                ProductionMonthlyHistoryManager.getInstance().previousDeliveries()) {
 
             if (data.currentAmount <= 0) continue;
 
@@ -55,9 +55,6 @@ public class AoTDProductionReportIntel extends FleetLogIntel {
 
     @Override
     protected void addBulletPoints(TooltipMakerAPI info, ListInfoMode mode) {
-        LinkedHashSet<ProductionMonthlyHistoryManager.ProductionMonthlyData> data =
-                ProductionMonthlyHistoryManager.getInstance().getProductionMonthlyDataFromPrevMonth();
-
         Color h = Misc.getHighlightColor();
 
         float pad = 3f;
@@ -72,7 +69,7 @@ public class AoTDProductionReportIntel extends FleetLogIntel {
 
         bullet(info);
 
-        if (!data.isEmpty()) {
+        if (ProductionMonthlyHistoryManager.getInstance().hasPreviousDeliveries()) {
             float days = getDaysSincePlayerVisible();
             String destination = gatheringPoint != null ? gatheringPoint.getName() : "the gathering point";
 
@@ -145,9 +142,7 @@ public class AoTDProductionReportIntel extends FleetLogIntel {
         }
 
         float iconPanelWidth = width - 10f;
-        float iconPanelHeight = getProductionGroupsPanelHeight(iconPanelWidth, data);
-
-        CustomPanelAPI producedPanel = createProductionGroupsPanel(iconPanelWidth, iconPanelHeight, data);
+        CustomPanelAPI producedPanel = createProductionGroupsPanel(iconPanelWidth, data);
         info.addCustom(producedPanel, opad);
 
         info.addSectionHeading("Production summary", base, dark, Alignment.MID, opad);
@@ -201,11 +196,8 @@ public class AoTDProductionReportIntel extends FleetLogIntel {
 
     private CustomPanelAPI createProductionGroupsPanel(
             float width,
-            float height,
             LinkedHashSet<ProductionMonthlyHistoryManager.ProductionMonthlyData> data
     ) {
-        CustomPanelAPI panel = Global.getSettings().createCustom(width, height, null);
-
         float overlapGap = Math.max(4f, ICON_SIZE * 0.25f);
         float contentWidth = width - LEFT_PAD - RIGHT_PAD;
 
@@ -280,6 +272,9 @@ public class AoTDProductionReportIntel extends FleetLogIntel {
             currentRow.add(group);
         }
 
+        int rowCount = currentRow.isEmpty() ? 0 : rows.size();
+        float height = TOP_PAD + rowCount * ICON_SIZE + Math.max(0, rowCount - 1) * ROW_GAP + BOTTOM_PAD;
+        CustomPanelAPI panel = Global.getSettings().createCustom(width, height, null);
         float y = TOP_PAD;
 
         for (Row row : rows) {
@@ -303,53 +298,6 @@ public class AoTDProductionReportIntel extends FleetLogIntel {
         }
 
         return panel;
-    }
-
-    private float getProductionGroupsPanelHeight(
-            float width,
-            LinkedHashSet<ProductionMonthlyHistoryManager.ProductionMonthlyData> data
-    ) {
-        float overlapGap = Math.max(4f, ICON_SIZE * 0.25f);
-        float contentWidth = width - LEFT_PAD - RIGHT_PAD;
-
-        float currentRowWidth = 0f;
-        int rows = 0;
-
-        for (ProductionMonthlyHistoryManager.ProductionMonthlyData productionDatum : data) {
-            int count = productionDatum.currentAmount;
-            if (count <= 0) continue;
-
-            AoTDProductionSpec spec = AoTDProductionSpecManager.getSpec(
-                    productionDatum.idOfProduct,
-                    productionDatum.productionType
-            );
-
-            if (spec == null) continue;
-
-            int iconsToShow = Math.min(count, MAX_ICONS_PER_GROUP);
-            float groupWidth = getGroupWidth(iconsToShow, overlapGap);
-
-            if (rows == 0) {
-                rows = 1;
-                currentRowWidth = groupWidth;
-                continue;
-            }
-
-            float widthWithGap = currentRowWidth + GROUP_GAP_MIN + groupWidth;
-
-            if (widthWithGap > contentWidth) {
-                rows++;
-                currentRowWidth = groupWidth;
-            } else {
-                currentRowWidth = widthWithGap;
-            }
-        }
-
-        if (rows <= 0) {
-            return TOP_PAD + BOTTOM_PAD;
-        }
-
-        return TOP_PAD + rows * ICON_SIZE + Math.max(0, rows - 1) * ROW_GAP + BOTTOM_PAD;
     }
 
     private float getGroupWidth(int iconsToShow, float overlapGap) {
