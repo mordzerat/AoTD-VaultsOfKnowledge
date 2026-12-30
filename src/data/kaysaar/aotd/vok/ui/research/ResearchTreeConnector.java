@@ -14,8 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-import static data.kaysaar.aotd.vok.ui.research.ResearchTreeRouter.POINT_EPSILON;
-
 /** Draws prerequisite connections, anchored to the live cards at the current zoom. */
 public class ResearchTreeConnector extends ResizableComponent {
     private static final float LINE_WIDTH_PX = 1.5f;
@@ -93,45 +91,15 @@ public class ResearchTreeConnector extends ResizableComponent {
         PositionAPI target = panels.get(edge.child()).getComponentPanel().getPosition();
         float sourceX = source.getX() + source.getWidth();
         float targetX = target.getX();
-        float sourceY = source.getCenterY()
-                - edge.startOffset() * zoom;
-        float targetY = target.getCenterY()
-                - edge.endOffset() * zoom;
-
-        // Era panels and their child cards are rounded to whole pixels during
-        // resize. A world-space vertex between two actual card anchors can
-        // therefore sit a few pixels above/below them. Render a straight
-        // connection as ONE horizontal screen-space segment, with no final jog.
-        if (path.size() == 2 && Math.abs(path.get(0).y() - path.get(1).y()) < POINT_EPSILON) {
-            float y = (sourceY + targetY) * 0.5f;
-            GL11.glBegin(GL11.GL_LINES);
-            GL11.glVertex2f(sourceX, y);
-            GL11.glVertex2f(targetX, y);
-            GL11.glEnd();
-            return;
-        }
+        int last = path.size() - 1;
 
         GL11.glBegin(GL11.GL_LINE_STRIP);
-        for (int i = 0; i < path.size(); i++) {
-            if (i == 0) {
-                GL11.glVertex2f(sourceX, sourceY);
-            } else if (i == path.size() - 1) {
-                GL11.glVertex2f(targetX, targetY);
-            } else {
-                Point point = path.get(i);
-                float screenY = originY - point.y() * zoom;
-
-                // The final approach must remain horizontal after pixel
-                // rounding, just as the route geometry intended.
-                if (i == 1 && Math.abs(point.y() - path.get(0).y()) < POINT_EPSILON) {
-                    screenY = sourceY;
-                }
-                if (i == path.size() - 2
-                        && Math.abs(point.y() - path.get(path.size() - 1).y()) < POINT_EPSILON) {
-                    screenY = targetY;
-                }
-                GL11.glVertex2f(originX + point.x() * zoom, screenY);
-            }
+        for (int i = 0; i <= last; i++) {
+            Point point = path.get(i);
+            float x = originX + point.x() * zoom;
+            if (i == 0) x = sourceX;
+            else if (i == last) x = targetX;
+            GL11.glVertex2f(x, originY - point.y() * zoom);
         }
         GL11.glEnd();
     }

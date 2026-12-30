@@ -1,5 +1,6 @@
 package data.kaysaar.aotd.vok.campaign.econ.stablestructures.impl;
 
+import data.kaysaar.aotd.vok.scripts.research.AoTDMainResearchManager;
 import com.fs.starfarer.api.Global;
 import data.kaysaar.aotd.vok.campaign.econ.stablestructures.CrystalCasinoGuestManager;
 import com.fs.starfarer.api.campaign.FactionAPI;
@@ -16,7 +17,6 @@ import com.fs.starfarer.api.ui.TooltipMakerAPI;
 import com.fs.starfarer.api.util.Misc;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureImpl;
 import data.kaysaar.aotd.tot.ui.commoditypanel.AoTDCommodityShortPanelCombined;
-import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureSpecManager;
 import data.kaysaar.aotd.tot.ui.starsystems.stuctures.map.StructureLocationPicker;
 import data.kaysaar.aotd.vok.campaign.econ.industry.CrystalCasinoPlanetaryIndustry;
 import data.kaysaar.aotd.vok.campaign.econ.stablestructures.ui.CrystalCasinoPlanetPicker;
@@ -66,17 +66,12 @@ public class CrystalCasinoImpl extends AoTDStableStructureImpl {
     }
 
     public boolean hasAnotherCasino(FactionAPI faction) {
-        if (faction == null) return false;
-        for (StarSystemAPI system : Global.getSector().getStarSystems()) {
-            for (SectorEntityToken token : system.getAllEntities()) {
-                if (token == currentlyAssignedToken || token.isExpired() || token.getFaction() == null
-                        || !faction.getId().equals(token.getFaction().getId())) continue;
-                Object value = token.getMemoryWithoutUpdate().get(AoTDStableStructureSpecManager.memKeyInEntities);
-                if (value instanceof CrystalCasinoImpl && CASINO_ID.equals(((CrystalCasinoImpl) value).id)) return true;
-                if (CASINO_ID.equals(token.getCustomEntityType())) return true;
-            }
-        }
-        return false;
+        return faction != null && hasAnotherStructure(CASINO_ID, faction);
+    }
+
+    private boolean isHostFull(MarketAPI market) {
+        return market != null && !Global.getSettings().getModManager().isModEnabled("GrandColonies")
+                && market.getIndustries().size() >= 12;
     }
 
     public boolean canBuildOnPlanet(PlanetAPI planet) {
@@ -84,15 +79,22 @@ public class CrystalCasinoImpl extends AoTDStableStructureImpl {
         MarketAPI market = planet.getMarket();
         if (market == null || !market.isInEconomy() || !market.hasCondition(Conditions.HABITABLE)
                 || market.getFaction() == null || !market.getFaction().isPlayerFaction()) return false;
-        return !hasAnotherCasino(market.getFaction());
+        return !isHostFull(market) && !hasAnotherCasino(market.getFaction());
     }
 
     @Override
     public boolean isAvailableToBuild(StarSystemAPI system, FactionAPI faction) {
+        if (faction == null || !AoTDMainResearchManager.getInstance()
+                .isAvailableForFaction("aotd_tech_crystalline_leisure_architecture", faction)) return false;
         if (system == null || faction == null || !faction.isPlayerFaction() || hasAnotherCasino(faction)) return false;
         for (PlanetAPI planet : system.getPlanets()) {
             if (canBuildOnPlanet(planet)) return true;
         }
+        return false;
+    }
+
+    @Override
+    public boolean showWhenUnavailable(StarSystemAPI system, FactionAPI faction) {
         return false;
     }
 
@@ -180,6 +182,20 @@ public class CrystalCasinoImpl extends AoTDStableStructureImpl {
         if (market == null) return null;
         Industry industry = market.getIndustry(PLANETARY_INDUSTRY_ID);
         return industry instanceof CrystalCasinoPlanetaryIndustry ? (CrystalCasinoPlanetaryIndustry) industry : null;
+    }
+
+    @Override
+    public void finishBuildingOrUpgrading() {
+        if (isHostFull(getTargetMarket())) return;
+        super.finishBuildingOrUpgrading();
+    }
+
+    @Override
+    public String getBuildOrUpgradeProgressText() {
+        if (isBuilding() && buildProgress >= buildTime && isHostFull(getTargetMarket())) {
+            return "Waiting for a free building slot";
+        }
+        return super.getBuildOrUpgradeProgressText();
     }
 
     @Override

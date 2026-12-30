@@ -30,7 +30,6 @@ public class AoTDMainResearchManager {
         return factionResearchManagers;
     }
 
-    public static String specialProjetsPath = "data/campaign/aotd_research_project.csv";
 
     HashMap<String, Float> weight = new HashMap<>();
     public ArrayList<String> modIDsRepo = new ArrayList<>();
@@ -79,28 +78,8 @@ public class AoTDMainResearchManager {
 
     }
 
-    public static @NotNull Map<String, ResearchProjectSpec> getResearchProjectSpecFromFiles() {
-        Map<String, ResearchProjectSpec> newEventSpecs = new HashMap<>();
-        JSONArray projectCsvFromMod;
-        try {
-            projectCsvFromMod = Global.getSettings().getMergedSpreadsheetDataForMod("id", specialProjetsPath, "aotd_vok");
-            for (int i = 0; i < projectCsvFromMod.length(); i++) {
-                JSONObject obj = projectCsvFromMod.getJSONObject(i);
-                ResearchProjectSpec spec = ResearchProjectSpec.initSpecFromJson(obj);
-                if (spec != null) {
-                    newEventSpecs.put(spec.getId(), spec);
-                }
 
-            }
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        } catch (JSONException e) {
-            throw new RuntimeException(e);
-        }
 
-        return newEventSpecs;
-
-    }
 
     public void updateModIdRepo() {
         if (modIDsRepo == null) modIDsRepo = new ArrayList<>();
@@ -138,64 +117,11 @@ public class AoTDMainResearchManager {
         return newResearchOptionsIds;
     }
 
-    public static @NotNull ArrayList<ResearchProject> generateResearchProjects(@NotNull Map<String, ResearchProjectSpec> specs) {
-        ArrayList<ResearchProject> researchProjects = new ArrayList<>();
-        for (ResearchProjectSpec value : specs.values()) {
-            try {
-                final Class<?> eventPlugin = Global.getSettings().getScriptClassLoader().loadClass(value.getPlugin());
-                if (!ResearchProject.class.isAssignableFrom(eventPlugin)) {
-                    throw new RuntimeException(String.format("%s does not extend %s", eventPlugin.getCanonicalName(), ResearchProject.class.getCanonicalName()));
-                }
-                ResearchProject project = (ResearchProject) eventPlugin.newInstance();
-                project.init(value);
-                researchProjects.add(project);
-            } catch (Exception e) {
-                throw new RuntimeException("Sth fucked");
-            }
-        }
-        return researchProjects;
-    }
-
-    public ResearchProject getResearchProjectFromRepo(String id) {
-        for (ResearchProject project : researchProjects) {
-            if (project.id.equals(id)) {
-                return project;
-            }
-        }
-        return null;
-    }
-
     public void updateResearchOptionsFromSpec() {
         researchOptionSpec.clear();
         researchOptionSpec = getSpecsFromFiles();
-        researchProjectSpec.clear();
-        researchProjectSpec = getResearchProjectSpecFromFiles();
-        ArrayList<ResearchProject> dummyList = generateResearchProjects(researchProjectSpec);
-        for (ResearchProject researchProject : dummyList) {
-            ResearchProject original = getResearchProjectFromRepo(researchProject.id);
-            if (original == null) continue;
-            researchProject.currentlyOngoing = original.currentlyOngoing;
-            researchProject.haveDoneIt = original.haveDoneIt;
-            researchProject.optionsTakenIds = original.optionsTakenIds;
-            researchProject.currentValueOfOptions = original.currentValueOfOptions;
-            researchProject.haveMetReqOnce = original.haveMetReqOnce;
-            researchProject.currentProgress = original.currentProgress;
-            researchProject.haveReachedCriticalMoment = original.haveReachedCriticalMoment;
-            for (SpecialProjectStage stageNew : researchProject.stages) {
-                if (original.getCertainStage(stageNew.numberOfStage) != null) {
-                    stageNew.chosenOption = original.getCertainStage(stageNew.numberOfStage).chosenOption;
-                    if (stageNew.chosenOption != null) {
-                        stageNew.ensureDecisionExist();
-                    }
-
-                }
-
-            }
-
-        }
-        researchProjects.clear();
-        researchProjects.addAll(dummyList);
         for (AoTDFactionResearchManager factionResearchManager : factionResearchManagers) {
+            migrateGnajidResearch(factionResearchManager);
             for (ResearchOption option : factionResearchManager.getResearchRepoOfFaction()) {
                 ResearchOptionSpec spec = getSpecForSpecificResearch(option.Id);
                 if (spec != null) {
@@ -215,6 +141,37 @@ public class AoTDMainResearchManager {
         }
 
 
+    }
+
+    private void migrateGnajidResearch(AoTDFactionResearchManager manager) {
+        ResearchOptionSpec spec = researchOptionSpec.get("aotd_aic");
+        ResearchOption legacy = manager.getResearchOptionFromRepo("new_technology_2");
+        if (spec == null || legacy == null || !"aotd_vok".equals(legacy.modID)
+                || legacy.Rewards.get("aotd_gnajid_station") != ResearchRewardType.STABLESTRUCTURES) return;
+
+        ResearchOption current = manager.getResearchOptionFromRepo(spec.getId());
+        if (current == null) {
+            current = legacy;
+            current.Id = spec.getId();
+        } else {
+            current.isResearched |= legacy.isResearched;
+            current.havePaidForResearch |= legacy.havePaidForResearch;
+            current.daysSpentOnResearching = Math.max(current.daysSpentOnResearching, legacy.daysSpentOnResearching);
+            manager.getResearchRepoOfFaction().remove(legacy);
+        }
+
+        boolean active = "new_technology_2".equals(manager.currentFocusId) || spec.getId().equals(manager.currentFocusId);
+        if (active) manager.setCurrentFocus(current.isResearched ? null : spec.getId());
+        if (manager.queueManager == null) return;
+        boolean skipQueued = current.isResearched || active;
+        ListIterator<ResearchOption> queue = manager.queueManager.getQueuedResearchOptions().listIterator();
+        while (queue.hasNext()) {
+            ResearchOption queued = queue.next();
+            if (queued != legacy && queued != current) continue;
+            if (skipQueued) queue.remove();
+            else queue.set(current);
+            skipQueued = true;
+        }
     }
 
     public ResearchOptionSpec getSpecForSpecificResearch(String id) {
@@ -288,8 +245,6 @@ public class AoTDMainResearchManager {
     private static void setInstance() {
         AoTDMainResearchManager manager = new AoTDMainResearchManager();
         manager.researchOptionSpec = getSpecsFromFiles();
-        manager.researchProjectSpec = getResearchProjectSpecFromFiles();
-        manager.researchProjects = generateResearchProjects(manager.researchProjectSpec);
         manager.initalizeFactionManagers();
         manager.saveData();
     }
@@ -384,6 +339,35 @@ public class AoTDMainResearchManager {
         return false;
     }
 
+    public void logPlayerResearch(String event) {
+        AoTDFactionResearchManager player = getManagerForPlayerFaction();
+        if (player == null) {
+            logger.info("[VoK research] " + event + " player research manager missing");
+            return;
+        }
+        FactionAPI commission = Misc.getCommissionFaction();
+        AoTDFactionResearchManager commissionManager = getSpecificFactionManager(commission);
+        List<String> learned = new ArrayList<>();
+        List<String> paid = new ArrayList<>();
+        List<String> commissionOnly = new ArrayList<>();
+        for (ResearchOption option : player.getResearchRepoOfFaction()) {
+            if (option.isResearched()) {
+                learned.add(option.Id);
+            } else if (commissionManager != null && commissionManager.haveResearched(option.Id)) {
+                commissionOnly.add(option.Id);
+            }
+            if (option.havePaidForResearch) {
+                paid.add(option.Id);
+            }
+        }
+        logger.info("[VoK research] " + event + " campaign=" + Global.getSector().getSeedString()
+                + " timestamp=" + Global.getSector().getClock().getTimestamp()
+                + " playerMarkets=" + Misc.getPlayerMarkets(false).size()
+                + " learned=" + learned.size() + "/" + player.getResearchRepoOfFaction().size() + " " + learned
+                + " paid=" + paid + " commission=" + (commission == null ? "none" : commission.getId())
+                + " commissionOnly=" + commissionOnly);
+    }
+
     public boolean isResearchedForPlayer(String id) {
         FactionAPI factionCommingPlayer = Misc.getCommissionFaction();
 
@@ -393,6 +377,18 @@ public class AoTDMainResearchManager {
         if(factionAPI==null)return false;
         return getSpecificFactionManager(factionAPI).haveResearched(id);
     }
+    public String getMissingRecipeResearch(String recipeId, MarketAPI market) {
+        String missingResearch = null;
+        for (ResearchOptionSpec spec : researchOptionSpec.values()) {
+            if (spec.getRewards().get(recipeId) != ResearchRewardType.RECIPE) continue;
+            if (isAvailableForThisMarket(spec.getId(), market)) return null;
+            if (missingResearch == null || spec.getName().compareTo(missingResearch) < 0) {
+                missingResearch = spec.getName();
+            }
+        }
+        return missingResearch;
+    }
+
     public boolean isAvailableForThisMarket(String id, MarketAPI market) {
         if(market==null)return true;
         if (getSpecificFactionManager(market.getFaction()) == null) return false;

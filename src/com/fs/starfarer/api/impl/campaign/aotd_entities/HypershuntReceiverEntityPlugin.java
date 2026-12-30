@@ -1,10 +1,13 @@
 package com.fs.starfarer.api.impl.campaign.aotd_entities;
 
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.CampaignEngineLayers;
+import com.fs.starfarer.api.campaign.SectorEntityToken;
 import com.fs.starfarer.api.campaign.econ.Industry;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.campaign.econ.MutableCommodityQuantity;
 import com.fs.starfarer.api.combat.MutableStat;
+import com.fs.starfarer.api.combat.ViewportAPI;
 import com.fs.starfarer.api.impl.campaign.BaseCampaignObjectivePlugin;
 import com.fs.starfarer.api.impl.campaign.ids.Commodities;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
@@ -16,7 +19,9 @@ import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureImpl;
 import data.kaysaar.aotd.tot.stablestructures.AoTDStableStructureSpecManager;
 import data.kaysaar.aotd.vok.campaign.econ.megastructures.impl.scripts.CoronalHypershuntMegastructure;
 import data.kaysaar.aotd.vok.campaign.econ.stablestructures.impl.HypershuntReciverImpl;
+import data.kaysaar.aotd.vok.misc.AoTDMisc;
 
+import java.util.ArrayList;
 import java.util.Map;
 
 public class HypershuntReceiverEntityPlugin extends BaseCampaignObjectivePlugin {
@@ -28,6 +33,13 @@ public class HypershuntReceiverEntityPlugin extends BaseCampaignObjectivePlugin 
     private transient float refreshDays = REFRESH_INTERVAL_DAYS;
     private transient boolean connected;
     private transient int activeCoreTier;
+    private transient boolean shadowSized;
+
+    @Override
+    public void render(CampaignEngineLayers layer, ViewportAPI viewport) {
+        if (!shadowSized && layer == CampaignEngineLayers.BELOW_STATIONS) shadowSized = AoTDMisc.sizeStationShadow(entity);
+    }
+
     @Override
     public void advance(float amount) {
         if (entity == null || Global.getSector() == null || Global.getSector().isPaused()) return;
@@ -38,8 +50,6 @@ public class HypershuntReceiverEntityPlugin extends BaseCampaignObjectivePlugin 
 
         float days = Global.getSector().getClock().convertToDays(amount);
         if (days <= 0f) return;
-        refreshDays += days;
-        if (refreshDays >= REFRESH_INTERVAL_DAYS) refreshEffects();
     }
 
     public boolean isWithinRange() {
@@ -88,8 +98,7 @@ public class HypershuntReceiverEntityPlugin extends BaseCampaignObjectivePlugin 
         boolean valid = isWithinRange();
         int tier = valid ? getCoreTier() : 0;
         String modifierId = getModifierId();
-
-        for (MarketAPI market : Global.getSector().getEconomy().getMarkets(entity.getStarSystem())) {
+        for (MarketAPI market : new ArrayList<>(Global.getSector().getEconomy().getMarkets(entity.getStarSystem()))) {
             // Remove existing modifiers first so only commodities with real supply
             // receive the +1 bonus, and deactivated industries lose it correctly.
             clearMarketModifiers(market, modifierId);
@@ -167,7 +176,7 @@ public class HypershuntReceiverEntityPlugin extends BaseCampaignObjectivePlugin 
         activeCoreTier = 0;
         if (entity == null || Global.getSector() == null || entity.getStarSystem() == null) return;
         String modifierId = getModifierId();
-        for (MarketAPI market : Global.getSector().getEconomy().getMarkets(entity.getStarSystem())) {
+        for (MarketAPI market : new ArrayList<>(Global.getSector().getEconomy().getMarkets(entity.getStarSystem()))) {
             clearMarketModifiers(market, modifierId);
         }
     }

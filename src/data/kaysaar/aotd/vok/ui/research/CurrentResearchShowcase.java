@@ -14,6 +14,7 @@ import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.loading.IndustrySpecAPI;
 import com.fs.starfarer.api.ui.*;
 import com.fs.starfarer.api.util.Misc;
+import data.kaysaar.aotd.tot.misc.AoTDPreviewMarket;
 import data.kaysaar.aotd.vok.plugins.AoDUtilis;
 
 import data.kaysaar.aotd.vok.misc.AoTDMisc;
@@ -64,7 +65,7 @@ public class CurrentResearchShowcase implements CustomUIPanelPlugin {
             for (Map.Entry<String, ResearchRewardType> entry : option.getSpec().getRewards().entrySet()) {
                 ImageViewer viewers = new ImageViewer(size,size,AoTDMisc.getImagePathForTechIcon(entry.getKey()));
                 tooltip.addCustom(viewers.getComponentPanel(),0f).getPosition().inTL(currX,currY);
-                if (entry.getValue() == ResearchRewardType.STABLESTRUCTURES) {
+                if (entry.getValue() == ResearchRewardType.STABLESTRUCTURES || entry.getValue() == ResearchRewardType.RECIPE) {
                     ResearchInfoUI.createOnHoverTooltipForReward(tooltip, entry.getKey(), entry.getValue(), viewers.getTooltipOnHoverPanel());
                 }
                 currX += xSpacing+size;
@@ -112,7 +113,7 @@ public class CurrentResearchShowcase implements CustomUIPanelPlugin {
             for (final Map.Entry<String, ResearchRewardType> entry : option.getSpec().getRewards().entrySet()) {
                 ImageViewer viewers = new ImageViewer(size,size,AoTDMisc.getImagePathForTechIcon(entry.getKey()));
                 tooltip.addCustom(viewers.getComponentPanel(),0f).getPosition().inTL(currX,currY);
-                if (entry.getValue() == ResearchRewardType.STABLESTRUCTURES) {
+                if (entry.getValue() == ResearchRewardType.STABLESTRUCTURES || entry.getValue() == ResearchRewardType.RECIPE) {
                     ResearchInfoUI.createOnHoverTooltipForReward(tooltip, entry.getKey(), entry.getValue(), viewers.getTooltipOnHoverPanel());
                 }
                 if (entry.getValue().equals(ResearchRewardType.INDUSTRY)){
@@ -133,6 +134,7 @@ public class CurrentResearchShowcase implements CustomUIPanelPlugin {
                             Industry cover = marketAPI.getIndustry("dummy_industry");
                             marketAPI.addIndustry(Industries.POPULATION);
                             marketAPI.addIndustry(entry.getKey());
+                            
                             marketAPI.reapplyConditions();
                             Industry ind = marketAPI.getIndustry(entry.getKey());
                             TooltipMakerAPI tooltipMakerAPI = Global.getSettings().createCustom(1,1,null).createUIElement(100,100,true);
@@ -233,24 +235,7 @@ public class CurrentResearchShowcase implements CustomUIPanelPlugin {
     }
 
     public MarketAPI initalizeMarket(){
-        MarketAPI marketToShowTooltip = Global.getFactory().createMarket("to_delete","TEst",6);
-        marketToShowTooltip.addCondition(Conditions.FARMLAND_ADEQUATE);
-        marketToShowTooltip.addCondition(Conditions.ORE_MODERATE);
-        marketToShowTooltip.addCondition(Conditions.RARE_ORE_MODERATE);
-        marketToShowTooltip.addCondition(Conditions.ORGANICS_COMMON);
-        marketToShowTooltip.addCondition(Conditions.VOLATILES_DIFFUSE);
-
-        marketToShowTooltip.addCondition("AoDFoodDemand");
-        marketToShowTooltip.addCondition(Conditions.VOLATILES_DIFFUSE);
-        marketToShowTooltip.addIndustry("dummy_industry");
-        marketToShowTooltip.setFactionId(Global.getSector().getPlayerFaction().getId());
-        marketToShowTooltip.reapplyConditions();
-        marketToShowTooltip.setFreePort(true);
-        for (CommodityOnMarketAPI allCommodity : marketToShowTooltip.getAllCommodities()) {
-            allCommodity.getAvailableStat().addTemporaryModFlat(10000,"src",30);
-        }
-        marketToShowTooltip.setUseStockpilesForShortages(true);
-        return marketToShowTooltip;
+        return AoTDPreviewMarket.createMarket();
     }
     @Override
     public void positionChanged(PositionAPI position) {
