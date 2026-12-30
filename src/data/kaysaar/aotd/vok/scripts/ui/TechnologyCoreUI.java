@@ -3,26 +3,27 @@ package data.kaysaar.aotd.vok.scripts.ui;
 import ashlib.data.plugins.coreui.CommandTabMemoryManager;
 import ashlib.data.plugins.coreui.CommandUIPlugin;
 import ashlib.data.plugins.ui.plugins.UILinesRenderer;
-import com.fs.graphics.util.Fader;
 import com.fs.starfarer.api.Global;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
 import com.fs.starfarer.api.input.InputEventAPI;
 import com.fs.starfarer.api.ui.*;
 
-import data.kaysaar.aotd.vok.plugins.ReflectionUtilis;
 import data.kaysaar.aotd.vok.scripts.research.AoTDMainResearchManager;
 import data.kaysaar.aotd.vok.scripts.specialprojects.BlackSiteProjectManager;
 
 import data.kaysaar.aotd.vok.ui.UIData;
 import data.kaysaar.aotd.vok.ui.customprod.ProductionMainPanel;
 import data.kaysaar.aotd.vok.ui.research.AoTDResearchNewPlugin;
+import data.kaysaar.aotd.vok.ui.research.ResearchTreeConnector;
 import data.kaysaar.aotd.vok.ui.specialprojects.SpecialProjectUIManager;
 import org.lwjgl.input.Keyboard;
 
 import java.awt.*;
 import java.util.HashMap;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 import static data.kaysaar.aotd.vok.scripts.specialprojects.BlackSiteProjectManager.memflagBlacksite;
 
 public class TechnologyCoreUI extends CommandUIPlugin {
@@ -30,6 +31,8 @@ public class TechnologyCoreUI extends CommandUIPlugin {
     ProductionMainPanel productionMainPanel = null;
     SpecialProjectUIManager specialProjectUIManager = null;
     boolean pausedMusic = true;
+    private final Map<ButtonAPI, Consumer<ButtonAPI>> sections = new LinkedHashMap<>();
+    private ButtonAPI defaultSection;
 
     public TechnologyCoreUI(float width, float height) {
         super(width, height);
@@ -55,49 +58,60 @@ public class TechnologyCoreUI extends CommandUIPlugin {
             panelToShowcase = "production";
         }
 
-        AoTDMainResearchManager.getInstance().getManagerForPlayer().executeResearchCouncilAdvance(0f);
-
         UIData.WIDTH = panelForPlugins.getPosition().getWidth();
         UIData.HEIGHT = panelForPlugins.getPosition().getHeight();
         createButtonsAndMainPanels();
 
-        for (Map.Entry<ButtonAPI, CustomPanelAPI> buttons : panelMap.entrySet()) {
-            if (buttons.getKey().getText().toLowerCase().contains(panelToShowcase)) {
-                currentlyChosen = buttons.getKey();
+        ButtonAPI selected = defaultSection;
+        for (ButtonAPI button : sections.keySet()) {
+            if (button.isEnabled() && button.getText().toLowerCase().contains(panelToShowcase)) {
+                selected = button;
                 break;
             }
         }
-        for (CustomPanelAPI value : panelMap.values()) {
-            panelForPlugins.addComponent(value).inTL(0,0);
-        }
+        showSection(selected);
+        mainPanel.addComponent(panelForPlugins).inTL(0, 35);
+    }
 
-        if (currentlyChosen != null) {
-            for (Map.Entry<ButtonAPI, CustomPanelAPI> entry : panelMap.entrySet()) {
-                Fader fader = (Fader) ReflectionUtilis.invokeMethodWithAutoProjection("getFader",entry.getValue());
-                if(entry.getKey().equals(currentlyChosen)) {
-                    fader.forceIn();
-                }
-                else{
-                    fader.forceOut();
-                }
-            }
+    void registerSection(ButtonAPI button, Consumer<ButtonAPI> create) {
+        if (sections.isEmpty()) defaultSection = button;
+        sections.put(button, create);
+    }
+
+    // Only attach a section the first time it is shown. Keep its scroll and input state
+    // when switching back, and let AshLib control the faders of attached panels.
+    private void showSection(ButtonAPI button) {
+        if (!panelMap.containsKey(button)) {
+            sections.get(button).accept(button);
+            panelForPlugins.addComponent(panelMap.get(button)).inTL(0, 0);
         }
-        this.mainPanel.addComponent(panelForPlugins).inTL(0, 35);
+        super.resetCurrentPlugin(button);
     }
 
     public void resetCurrentPlugin(ButtonAPI newButton) {
-        super.resetCurrentPlugin(newButton);
+        if (!sections.containsKey(newButton) || !newButton.isEnabled()) return;
+        showSection(newButton);
         playSound(newButton);
     }
 
     @Override
     public void clearUI() {
+        if (pluginResearch != null) {
+            pluginResearch.getZoomPanel().removeComponentOfClass(ResearchTreeConnector.class);
+            pluginResearch = null;
+        }
+        if (productionMainPanel != null) productionMainPanel.clearUI();
+        productionMainPanel = null;
+        specialProjectUIManager = null;
+        sections.clear();
+        defaultSection = null;
+        currentlyChosen = null;
+        panelMap.clear();
         super.clearUI();
     }
 
     public void clearUI(boolean clearMusic) {
-
-        panelMap.clear();
+        clearUI();
         if(clearMusic){
             pauseSound();
         }
@@ -118,12 +132,13 @@ public class TechnologyCoreUI extends CommandUIPlugin {
         customProd = buttonTooltip.addButton("Production", productionMainPanel, base, bg, Alignment.MID, CutStyle.TOP, 140, 20, 0f);
 
         sp = null;
-        if(AoTDMainResearchManager.getInstance().getManagerForPlayer().getAmountOfBlackSites()>0){
+        boolean hasBlackSite = AoTDMainResearchManager.getInstance().getManagerForPlayer().getAmountOfBlackSites() > 0;
+        if (hasBlackSite) {
             Global.getSector().getPlayerMemoryWithoutUpdate().set(memflagBlacksite,true);
         }
         if(BlackSiteProjectManager.getInstance().canEngageInBlackSite()){
             sp = buttonTooltip.addButton("Black Site Projects", specialProjectUIManager, Global.getSector().getFaction(Factions.PIRATES).getBaseUIColor(), Global.getSector().getFaction(Factions.PIRATES).getDarkUIColor(), Alignment.MID, CutStyle.TOP, 210, 20, 0f);
-            sp.setEnabled(AoTDMainResearchManager.getInstance().getManagerForPlayer().getAmountOfBlackSites()>0);
+            sp.setEnabled(hasBlackSite);
             if(!sp.isEnabled()){
                 buttonTooltip.addTooltipTo(new TooltipMakerAPI.TooltipCreator() {
                     @Override
@@ -155,9 +170,9 @@ public class TechnologyCoreUI extends CommandUIPlugin {
         customProd.getPosition().inTL(0, 0);
         research.getPosition().rightOfMid(customProd,1);
         sp.getPosition().rightOfMid(research,1);
-        insertNewResearchPanel(research);
-        insertCustomProdPanel(customProd);
-        insertSpecialProjectPanel(sp);
+        registerSection(customProd, this::insertCustomProdPanel);
+        registerSection(research, this::insertNewResearchPanel);
+        registerSection(sp, this::insertSpecialProjectPanel);
         buttonPanel.addUIElement(buttonTooltip).inTL(0, 0);
         buttonPanel.addComponent(panelHelper).inTL(0, 20);
         mainPanel.addComponent(buttonPanel).inTL(0, 10);
@@ -191,18 +206,15 @@ public class TechnologyCoreUI extends CommandUIPlugin {
     @Override
     public void advance(float amount) {
 
-        for (Map.Entry<ButtonAPI, CustomPanelAPI> entry : panelMap.entrySet()) {
-            entry.getKey().unhighlight();
-            if (entry.getKey().isChecked()) {
-                entry.getKey().setChecked(false);
-                if (!entry.getKey().equals(currentlyChosen)) {
-                    resetCurrentPlugin(entry.getKey());
-                    CommandTabMemoryManager.getInstance().getTabStates().put(getTabStateId(),entry.getKey().getText().toLowerCase());
-                }
-
-
-                break;
+        for (ButtonAPI button : sections.keySet()) {
+            button.unhighlight();
+            if (!button.isChecked()) continue;
+            button.setChecked(false);
+            if (button.isEnabled() && !button.equals(currentlyChosen)) {
+                resetCurrentPlugin(button);
+                CommandTabMemoryManager.getInstance().getTabStates().put(getTabStateId(), button.getText().toLowerCase());
             }
+            break;
         }
         if (currentlyChosen != null) {
             currentlyChosen.highlight();

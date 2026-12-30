@@ -10,7 +10,7 @@ import com.fs.starfarer.api.ui.PositionAPI;
 import data.kaysaar.aotd.tot.produciton.specs.AoTDProductionSpec;
 import data.kaysaar.aotd.tot.ui.customprod.components.ProductionBrowserSection;
 import data.kaysaar.aotd.tot.ui.customprod.components.ProductionCustomButton;
-import data.kaysaar.aotd.vok.scripts.specialprojects.BlackSiteProjectManager;
+import data.kaysaar.aotd.vok.scripts.specialprojects.SpecialProjectSpecManager;
 import data.kaysaar.aotd.vok.scripts.specialprojects.models.ProjectReward;
 import data.kaysaar.aotd.vok.ui.SoundUIManager;
 import data.kaysaar.aotd.vok.ui.customprod.buttons.FighterProductionCustomButton;
@@ -21,7 +21,10 @@ import data.kaysaar.aotd.vok.ui.customprod.components.ProductionGatheringCompone
 import data.kaysaar.aotd.vok.ui.customprod.orders.CurrentOrderList;
 import data.kaysaar.aotd.vok.ui.customprod.orders.IssuedOrdersList;
 
+import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class ProductionMainPanel implements ExtendedUIPanelPlugin, SoundUIManager {
     CustomPanelAPI mainPanel;
@@ -64,6 +67,13 @@ public class ProductionMainPanel implements ExtendedUIPanelPlugin, SoundUIManage
         contentPanel.addComponent(productionGatheringComponent.getMainPanel()).inTL(0, 5);
         list = new ProductionTypesSection();
         final ProductionMainPanel parent = this;
+        // Index the project rewards once per browser instead of scanning all projects for each blueprint.
+        var rewards = new EnumMap<ProjectReward.ProjectRewardType, Set<String>>(ProjectReward.ProjectRewardType.class);
+        for (var project : SpecialProjectSpecManager.getSpecs().values()) {
+            for (var reward : project.getRewards()) {
+                if (reward.type != null) rewards.computeIfAbsent(reward.type, key -> new HashSet<>()).add(reward.id);
+            }
+        }
         section = new ProductionBrowserSection(contentPanel.getPosition().getWidth() - panelSize - 15, contentPanel.getPosition().getHeight(), currType){
             @Override
             protected ProductionCustomButton createProductionButtonForType(
@@ -75,31 +85,31 @@ public class ProductionMainPanel implements ExtendedUIPanelPlugin, SoundUIManage
             {
                 switch (prodType) {
                     case SHIP:
-                        if (!BlackSiteProjectManager.getProjectMatchingRewardThroughSpec(ProjectReward.ProjectRewardType.SHIP, spec.getId()).isEmpty()) {
+                        if (rewards.getOrDefault(ProjectReward.ProjectRewardType.SHIP, Set.of()).contains(spec.getId())) {
                             return null;
                         }
                         return new ShipProductionCustomButton(width, height, spec, getColumnLayout());
 
                     case WEAPON:
-                        if (!BlackSiteProjectManager.getProjectMatchingRewardThroughSpec(ProjectReward.ProjectRewardType.WEAPON, spec.getId()).isEmpty()) {
+                        if (rewards.getOrDefault(ProjectReward.ProjectRewardType.WEAPON, Set.of()).contains(spec.getId())) {
                             return null;
                         }
                         return new WeaponProductionCustomButton(width, height, spec, getColumnLayout());
 
                     case FIGHTER:
-                        if (!BlackSiteProjectManager.getProjectMatchingRewardThroughSpec(ProjectReward.ProjectRewardType.FIGHTER, spec.getId()).isEmpty()) {
+                        if (rewards.getOrDefault(ProjectReward.ProjectRewardType.FIGHTER, Set.of()).contains(spec.getId())) {
                             return null;
                         }
                         return new FighterProductionCustomButton(width, height, spec, getColumnLayout());
 
                     case SPECIAL_ITEM:
-                        if (!BlackSiteProjectManager.getProjectMatchingRewardThroughSpec(ProjectReward.ProjectRewardType.ITEM, spec.getId()).isEmpty()) {
+                        if (rewards.getOrDefault(ProjectReward.ProjectRewardType.ITEM, Set.of()).contains(spec.getId())) {
                             return null;
                         }
                         return new ItemProductionCustomButton(width, height, spec, getColumnLayout());
 
                     case COMMODITY_ITEM:
-                        if (!BlackSiteProjectManager.getProjectMatchingRewardThroughSpec(ProjectReward.ProjectRewardType.AICORE, spec.getId()).isEmpty()) {
+                        if (rewards.getOrDefault(ProjectReward.ProjectRewardType.AICORE, Set.of()).contains(spec.getId())) {
                             return null;
                         }
                         return new ItemProductionCustomButton(width, height, spec, getColumnLayout());
@@ -163,7 +173,7 @@ public class ProductionMainPanel implements ExtendedUIPanelPlugin, SoundUIManage
 
     @Override
     public void clearUI() {
-
+        if (section != null) section.clearUI();
     }
 
     @Override
