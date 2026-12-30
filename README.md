@@ -4,24 +4,29 @@ Research lost technologies, build new industries and commission equipment in Sta
 
 ## Installation
 
-1. Install LazyLib 3.0, AshLib 2.3.1, Building Menu Overhaul 2.2.1 and Ashes of the Domain — Theory of Toolbox 2.0.1 or compatible newer versions.
-2. With Starsector closed, extract the release into `mods`. The Vaults of Knowledge folder should contain `mod_info.json` and `jars/Vok.jar`.
-3. Enable the mod and its dependencies in the launcher.
+This update requires **Vaults of Knowledge 6.0.1** for Starsector 0.98.5a-RC10. It replaces `jars/Vok.jar` and keeps your existing assets and settings.
 
-## Command and Intel
+1. Close Starsector. If needed, install [the full mod by Kaysaar](https://github.com/Kaysaar/AoTD-VaultsOfKnowledge/releases/tag/6.0.1) and its dependencies, [LazyLib 3.0+](https://github.com/LazyWizard/lazylib/releases), [AshLib 2.3.1](https://github.com/Kaysaar/Kaysaar-AshLib/releases/tag/2.3.1), [Building Menu Overhaul 2.2.1](https://github.com/Kaysaar/Building-Menu-Overhaul/releases/tag/2.2.1) and [Theory of Toolbox 2.0.2](https://github.com/Kaysaar/AoTD-ToolboxTheory/releases/tag/2.0.2).
+2. Back up `jars/Vok.jar` outside the mod folder.
+3. Extract [AoTD-VaultsOfKnowledge-6.0.1-xcore.1.zip](https://github.com/mordzerat/AoTD-VaultsOfKnowledge/releases/download/v6.0.1-xcore.1/AoTD-VaultsOfKnowledge-6.0.1-xcore.1.zip) into the folder containing this mod’s `mod_info.json`. Allow the existing JAR to be replaced.
+4. Enable the mod and its dependencies in the launcher. Enable [xCORE 1.1.0](https://github.com/mordzerat/xCORE/releases/tag/v1.1.0) for background work.
 
-Command builds the selected section on first use and keeps it available when you switch back. The production browser indexes special project rewards once per view. With a compatible AshLib, the entire Research & Production panel waits until you select it.
+If xCORE is disabled or busy, calculations run locally. To undo the update, close Starsector and put the original JAR back.
 
-Opening Intel skips the colony-wide industry refresh. The production report calculates its icon rows once. With xCORE enabled, month-end reports with at least 64 product types can prepare the display order in the background.
+Use the [AshLib update](https://github.com/mordzerat/Kaysaar-AshLib/releases/tag/v2.3.1-xcore.1) to delay loading hidden Command tabs until you select them.
 
-## Research tree
+## Research & Production
 
-With [xCORE 1.1.0](https://github.com/mordzerat/xCORE) enabled on Starsector 0.98.5a-RC10, a background worker calculates paths between technologies. You can select a card before its lines appear. Reopening an unchanged tree reuses its paths. Research progress, queue changes and rendering remain on the game thread.
+Open **Command → Research & Production** to choose a technology or queue a production run. Each section loads the first time you select it. The production browser indexes special project rewards once per view.
 
-xCORE is optional. If jobs are unavailable or the queue is full, the tree calculates its paths locally.
+With xCORE, a worker calculates the lines between research cards. You can select a card while the lines load. Reopening an unchanged tree reuses the layout. The game thread handles research progress, queue changes and drawing.
+
+## Intel reports
+
+Opening Intel skips the colony-wide industry refresh. Production reports reuse their icon rows. At month end, xCORE can sort reports with 64 or more product types in advance.
 
 ## Development
 
-Use JDK 17. Add the Starsector and mod libraries to the project, including `xCORE.jar` as a compile-only dependency. Keep xCORE classes out of `Vok.jar`.
+The [release source](https://github.com/mordzerat/AoTD-VaultsOfKnowledge/tree/v6.0.1-xcore.1) targets Java 17. The update was built and tested with Mikohime’s JDK 28 beta, build 29. Add `xCORE.jar` to the compile classpath alongside Starsector and the mod dependencies. Keep xCORE classes out of `Vok.jar`. The release tag uses the connector layout shipped with 6.0.1. The master branch follows the current research tree.
 
-Compile `tests/ResearchRoutesTest.java` separately against the built classes. Run `data.kaysaar.aotd.vok.ui.research.ResearchRoutesTest` with `-ea` first without xCORE, then with xCORE and the argument `jobs` to simulate paused campaign frames.
+Compile the programs in `tests` separately. Run them with assertions enabled (`-ea`), first without xCORE and then with it. Pass `jobs` to `ResearchRoutesTest` to simulate paused campaign frames.
