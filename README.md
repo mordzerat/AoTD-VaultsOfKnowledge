@@ -40,4 +40,4 @@ Add Starsector, the mod dependencies and `xCORE.jar` to the compile classpath. K
 
 Compile the standalone programs in `tests` separately. Run them with assertions enabled (`-ea`) both with and without xCORE. Pass `jobs` to `ResearchRoutesTest` to simulate paused campaign frames. The optional Hands of Demiurge integration requires its API at compile time.
 
-Work on `master` in [this fork](https://github.com/mordzerat/AoTD-VaultsOfKnowledge). Keep upstream read-only. Never submit pull requests to the original AoTD repositories or companion libraries.
+Work on `main` in [this fork](https://github.com/mordzerat/AoTD-VaultsOfKnowledge). Keep upstream read-only. Never submit pull requests to the original AoTD repositories or companion libraries.
