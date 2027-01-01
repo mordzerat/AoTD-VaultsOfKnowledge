@@ -12,7 +12,7 @@ Research lost technologies, unlock industries and manage production. Open Resear
 2. Extract [Ashes.of.The.Domain-.Vaults.of.Knowledge.zip](https://github.com/mordzerat/AoTD-VaultsOfKnowledge/releases/download/v6.0.3/Ashes.of.The.Domain-.Vaults.of.Knowledge.zip) into `mods`. Check that `mod_info.json` and `jars/Vok.jar` are inside the same mod folder.
 3. Install [LazyLib 3.0+](https://github.com/LazyWizard/lazylib/releases), [AshLib 2.3.4](https://github.com/mordzerat/Kaysaar-AshLib/releases/tag/v2.3.4), [Building Menu Overhaul 2.2.3](https://github.com/mordzerat/Building-Menu-Overhaul/releases/tag/v2.2.3), [Theory of Toolbox 2.0.4](https://github.com/mordzerat/AoTD-ToolboxTheory/releases/tag/v2.0.4). Enable the mod and its dependencies in the launcher.
 
-Enable [xCORE 1.1.0](https://github.com/mordzerat/xCORE/releases/tag/v1.1.0) to use additional CPU cores. Calculations run locally when xCORE is unavailable.
+To use additional CPU cores, enable [xCORE](https://github.com/mordzerat/xCORE/releases/latest) 2.2.6 or newer (requires Java 28). Calculations run locally when xCORE is unavailable.
 
 ## Features
 

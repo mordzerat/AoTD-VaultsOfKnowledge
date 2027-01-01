@@ -57,6 +57,7 @@ public final class ResearchRoutesTest {
         if (args.length == 0) return;
 
         installCampaign();
+        System.setProperty("xcore.status", "off: standalone Jobs API test");
         var plugin = new xcore.XCorePlugin();
         plugin.onGameLoad(true);
         frame.advance(0);
